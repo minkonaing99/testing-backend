@@ -1,0 +1,33 @@
+# Python bytecode — generated automatically, never commit
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Package build artifacts
+*.egg-info/
+dist/
+build/
+.eggs/
+
+# Virtual environment — each developer creates their own
+venv/
+env/
+.venv/
+
+# Environment variables — CRITICAL: never commit .env, it contains secrets
+.env
+
+# Django local database (used when no DATABASE_URL is set)
+db.sqlite3
+
+# Logs
+*.log
+
+# macOS metadata
+.DS_Store
+
+# IDE
+.vscode/
+.idea/
+*.swp

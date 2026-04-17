@@ -1,4 +1,5 @@
 # users/views.py
+from django.shortcuts import get_object_or_404
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
@@ -52,3 +53,54 @@ class UserListCreateView(APIView):
         # The response body contains the full serialized representation of the new user,
         # including the auto-generated id, created_at, and updated_at.
         return Response(serializer.data, status=status.HTTP_201_CREATED)
+
+
+# --- ADD TO BOTTOM OF users/views.py ---
+
+class UserDetailView(APIView):
+    """
+    GET    /api/users/<uuid>/  — get one user
+    PUT    /api/users/<uuid>/  — full update (all required fields must be sent)
+    PATCH  /api/users/<uuid>/  — partial update (only send fields you want to change)
+    DELETE /api/users/<uuid>/  — delete the user
+    """
+
+    def get(self, request, pk):
+        # get_object_or_404 is a Django shortcut that:
+        # 1. Tries to fetch UserProfile with pk=pk
+        # 2. If found: returns the object
+        # 3. If not found: returns an HTTP 404 response (no try/except needed)
+        user = get_object_or_404(UserProfile, pk=pk)
+        serializer = UserProfileSerializer(user)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+    def put(self, request, pk):
+        user = get_object_or_404(UserProfile, pk=pk)
+        # We pass the existing object (user) AND new data (request.data).
+        # partial=False means ALL required fields must be present in request.data.
+        # If any required field is missing, DRF returns 400.
+        # This is a "full replacement" — every field gets the value from the request.
+        serializer = UserProfileSerializer(user, data=request.data, partial=False)
+        serializer.is_valid(raise_exception=True)
+        # .save() here calls user.save() (UPDATE), not UserProfile.objects.create() (INSERT)
+        # because we passed an existing instance to the serializer
+        serializer.save()
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+    def patch(self, request, pk):
+        user = get_object_or_404(UserProfile, pk=pk)
+        # partial=True means only the fields included in request.data will be updated.
+        # Fields not in request.data keep their existing values.
+        # This allows updating a single field without sending the entire object.
+        serializer = UserProfileSerializer(user, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+    def delete(self, request, pk):
+        user = get_object_or_404(UserProfile, pk=pk)
+        # .delete() sends a DELETE SQL statement to remove this row from the database
+        user.delete()
+        # 204 No Content — success, but there's nothing to return in the body.
+        # (The user no longer exists, so there's no data to show.)
+        return Response(status=status.HTTP_204_NO_CONTENT)

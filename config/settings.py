@@ -1,5 +1,6 @@
 # config/settings.py
 import os
+import sys
 from pathlib import Path
 import dj_database_url
 from dotenv import load_dotenv
@@ -20,11 +21,11 @@ SECRET_KEY = os.environ.get('SECRET_KEY', 'django-insecure-dev-only-do-not-use-i
 
 # DEBUG=True shows detailed error pages in the browser when something crashes.
 # DEBUG=True in production is a serious security risk — error pages leak code and config.
-DEBUG = os.environ.get('DEBUG', 'True') == 'True'
+DEBUG = os.environ.get('DEBUG', 'False') == 'True'
 
 # ALLOWED_HOSTS is a security check — Django rejects requests from hosts not in this list.
 # This prevents HTTP Host header attacks.
-ALLOWED_HOSTS = os.environ.get('ALLOWED_HOSTS', 'localhost,127.0.0.1').split(',')
+ALLOWED_HOSTS = [h.strip() for h in os.environ.get('ALLOWED_HOSTS', 'localhost,127.0.0.1').split(',')]
 
 # INSTALLED_APPS tells Django which apps and packages are active in this project.
 # Order matters — Django loads them top to bottom.
@@ -69,23 +70,26 @@ WSGI_APPLICATION = 'config.wsgi.application'
 # Django's DATABASES setting expects.
 # If DATABASE_URL is not set (e.g., you haven't created a Supabase project yet),
 # it falls back to a local SQLite file which is fine for initial development.
+_db_url = os.environ.get('DATABASE_URL')
 DATABASES = {
     'default': dj_database_url.config(
-        default=os.environ.get('DATABASE_URL', f'sqlite:///{BASE_DIR}/db.sqlite3'),
+        default=_db_url or f'sqlite:///{BASE_DIR}/db.sqlite3',
         # conn_max_age reuses the same database connection for 600 seconds (10 minutes)
-        # instead of opening a new TCP connection on every request — improves performance
-        conn_max_age=600,
+        # instead of opening a new TCP connection on every request — improves performance.
+        # Only applied for real database connections — SQLite does not support persistent connections.
+        conn_max_age=600 if _db_url else 0,
     )
 }
 
-# Override the database engine for the TEST runner.
-# This means `python manage.py test` uses in-memory SQLite —
-# no network, no Supabase account required to run tests.
+# When running tests (`python manage.py test`), completely replace the database
+# with an in-memory SQLite database. This means tests never require a live Supabase
+# connection — tests run instantly, offline, with no network.
 # ':memory:' means the database is created in RAM and destroyed when tests finish.
-DATABASES['default']['TEST'] = {
-    'ENGINE': 'django.db.backends.sqlite3',
-    'NAME': ':memory:',
-}
+if 'test' in sys.argv:
+    DATABASES['default'] = {
+        'ENGINE': 'django.db.backends.sqlite3',
+        'NAME': ':memory:',
+    }
 
 # Tells Django what type of auto-generated primary key to use for models
 # that don't explicitly define one. We use UUIDs explicitly, but this setting

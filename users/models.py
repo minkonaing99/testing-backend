@@ -48,19 +48,23 @@ class UserProfile(models.Model):
     # default=False means all new users are active (not disabled) unless you say otherwise.
     is_disabled = models.BooleanField(default=False)
 
-    # DecimalField stores precise decimal numbers — important for measurements.
-    # (FloatField has rounding errors due to how computers store floating-point numbers)
-    # max_digits=5 means the number can have at most 5 digits total (e.g., 999.99)
-    # decimal_places=2 means 2 of those digits are after the decimal point
-    # null=True, blank=True makes both fields optional
-    weight = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True)
-    height = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True)
+    # Weight in kilograms (e.g., 72.50). max_digits=6 supports values up to 9999.99 kg.
+    # We use DecimalField instead of FloatField because FloatField has rounding errors
+    # due to how computers store floating-point numbers — DecimalField is always exact.
+    weight = models.DecimalField(max_digits=6, decimal_places=2, null=True, blank=True)
+
+    # Height in centimetres (e.g., 175.50). max_digits=6 supports values up to 9999.99 cm.
+    height = models.DecimalField(max_digits=6, decimal_places=2, null=True, blank=True)
 
     # EmailField is a CharField that validates the value looks like "something@domain.tld"
     # unique=True means no two users can share the same email address
     email = models.EmailField(unique=True)
 
-    phone_number = models.CharField(max_length=20, null=True, blank=True)
+    # Optional phone number. blank=True allows omitting it.
+    # We use blank=True with default='' (empty string) instead of null=True
+    # to be consistent with other optional text fields (address, postal_code).
+    # This avoids having two ways to represent "empty" (NULL vs "") in the database.
+    phone_number = models.CharField(max_length=20, blank=True, default='')
 
     # auto_now_add=True sets this field to the current UTC time ONCE when the record
     # is first saved to the database. The value never changes after that.

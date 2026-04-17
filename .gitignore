@@ -17,6 +17,8 @@ env/
 
 # Environment variables — CRITICAL: never commit .env, it contains secrets
 .env
+.env.local
+.env.*.local
 
 # Django local database (used when no DATABASE_URL is set)
 db.sqlite3

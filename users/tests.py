@@ -1,9 +1,10 @@
 # users/tests.py
+import uuid as uuid_module
 from django.test import TestCase
-from rest_framework import serializers as drf_serializers
+from rest_framework import status
+from rest_framework.test import APIClient
 
-# We import the serializer we're ABOUT TO write.
-# These tests will fail until serializers.py exists.
+from .models import UserProfile
 from .serializers import UserProfileSerializer
 
 
@@ -84,12 +85,6 @@ class SerializerValidationTests(TestCase):
         serializer = UserProfileSerializer(data=data)
         self.assertFalse(serializer.is_valid())
         self.assertIn('email', serializer.errors)
-
-
-# --- ADD TO BOTTOM OF users/tests.py ---
-from rest_framework.test import APIClient
-from rest_framework import status
-from .models import UserProfile
 
 
 # A helper constant so we don't repeat the URL string in every test
@@ -183,10 +178,6 @@ class UserListCreateViewTests(TestCase):
         self.assertIn('username', response.data)
         self.assertIn('full_name', response.data)
         self.assertIn('email', response.data)
-
-
-# --- ADD TO BOTTOM OF users/tests.py ---
-import uuid as uuid_module  # rename to avoid shadowing the `uuid` field name
 
 
 class UserDetailViewTests(TestCase):

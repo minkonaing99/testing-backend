@@ -28,10 +28,10 @@ class UserProfileSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError(
                 "Username must be at least 3 characters long."
             )
-        # re.match checks if the entire value matches the pattern
-        # ^[a-zA-Z0-9_]+$ means: only letters (upper/lowercase), digits, and underscores
+        # re.fullmatch checks if the ENTIRE value matches the pattern (not just the start)
+        # [a-zA-Z0-9_]+ means: only letters (upper/lowercase), digits, and underscores
         # no spaces, hyphens, or special characters allowed
-        if not re.match(r'^[a-zA-Z0-9_]+$', value):
+        if not re.fullmatch(r'[a-zA-Z0-9_]+', value):
             raise serializers.ValidationError(
                 "Username may only contain letters, numbers, and underscores."
             )

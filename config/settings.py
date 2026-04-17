@@ -14,14 +14,25 @@ load_dotenv()
 # We use it to build other absolute paths (e.g., the SQLite database file location).
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-# SECRET_KEY is used by Django to sign cookies, session tokens, and CSRF tokens.
-# If an attacker learns your SECRET_KEY, they can forge these tokens.
-# NEVER hardcode this — always read it from the environment.
-SECRET_KEY = os.environ.get('SECRET_KEY', 'django-insecure-dev-only-do-not-use-in-production')
-
 # DEBUG=True shows detailed error pages in the browser when something crashes.
 # DEBUG=True in production is a serious security risk — error pages leak code and config.
 DEBUG = os.environ.get('DEBUG', 'False') == 'True'
+
+# SECRET_KEY is used by Django to sign cookies, session tokens, and CSRF tokens.
+# If an attacker learns your SECRET_KEY, they can forge these tokens.
+# NEVER hardcode this — always read it from the environment.
+# SECRET_KEY is required in production. If it's missing, raise an error immediately.
+# In development (DEBUG=True), we fall back to an insecure placeholder so you can run
+# the server before setting up your .env file.
+_secret_key = os.environ.get('SECRET_KEY')
+if not _secret_key:
+    if not DEBUG:
+        raise ValueError(
+            "SECRET_KEY must be set in production. "
+            "Generate one at https://djecrety.ir/ and add it to your .env file."
+        )
+    _secret_key = 'django-insecure-dev-only-do-not-use-in-production'
+SECRET_KEY = _secret_key
 
 # ALLOWED_HOSTS is a security check — Django rejects requests from hosts not in this list.
 # This prevents HTTP Host header attacks.
@@ -90,6 +101,14 @@ if 'test' in sys.argv:
         'ENGINE': 'django.db.backends.sqlite3',
         'NAME': ':memory:',
     }
+
+# Set the TEST database settings — used when running tests via `python manage.py test`.
+# Django's test runner reads this automatically. The ENGINE override ensures tests
+# always use in-memory SQLite regardless of what DATABASE_URL is set to.
+DATABASES['default']['TEST'] = {
+    'ENGINE': 'django.db.backends.sqlite3',
+    'NAME': ':memory:',
+}
 
 # Tells Django what type of auto-generated primary key to use for models
 # that don't explicitly define one. We use UUIDs explicitly, but this setting

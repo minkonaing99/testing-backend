@@ -33,3 +33,6 @@ db.sqlite3
 .vscode/
 .idea/
 *.swp
+
+# Claude Code context — local only
+CLAUDE.md

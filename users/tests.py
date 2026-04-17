@@ -84,3 +84,102 @@ class SerializerValidationTests(TestCase):
         serializer = UserProfileSerializer(data=data)
         self.assertFalse(serializer.is_valid())
         self.assertIn('email', serializer.errors)
+
+
+# --- ADD TO BOTTOM OF users/tests.py ---
+from rest_framework.test import APIClient
+from rest_framework import status
+from .models import UserProfile
+
+
+# A helper constant so we don't repeat the URL string in every test
+LIST_URL = '/api/users/'
+
+
+class UserListCreateViewTests(TestCase):
+    """Test GET /api/users/ (list all) and POST /api/users/ (create one)."""
+
+    def setUp(self):
+        # setUp runs before EVERY test method.
+        # APIClient is DRF's test client — it's like requests.get() but for tests.
+        # It automatically handles JSON serialization and sets correct headers.
+        self.client = APIClient()
+
+    def test_list_returns_200_when_empty(self):
+        # GET /api/users/ with no users in the database should return an empty list
+        response = self.client.get(LIST_URL)
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data, [])
+
+    def test_list_returns_all_users(self):
+        # Create two users directly in the database (bypassing the API)
+        # then verify the list endpoint returns both
+        UserProfile.objects.create(
+            username='user1', full_name='User One', email='user1@example.com'
+        )
+        UserProfile.objects.create(
+            username='user2', full_name='User Two', email='user2@example.com'
+        )
+        response = self.client.get(LIST_URL)
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(response.data), 2)
+
+    def test_create_user_returns_201(self):
+        # POST with valid data should create the user and return 201 Created
+        payload = {
+            'username': 'john_doe',
+            'full_name': 'John Doe',
+            'email': 'john@example.com',
+        }
+        response = self.client.post(LIST_URL, payload, format='json')
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+
+    def test_create_user_returns_created_data(self):
+        # The response body should contain the newly created user's data
+        payload = {
+            'username': 'john_doe',
+            'full_name': 'John Doe',
+            'email': 'john@example.com',
+        }
+        response = self.client.post(LIST_URL, payload, format='json')
+        self.assertEqual(response.data['username'], 'john_doe')
+        self.assertEqual(response.data['email'], 'john@example.com')
+        # The response should include auto-generated fields
+        self.assertIn('id', response.data)
+        self.assertIn('created_at', response.data)
+
+    def test_create_user_saves_to_database(self):
+        # After a successful POST, the record should exist in the database
+        payload = {
+            'username': 'john_doe',
+            'full_name': 'John Doe',
+            'email': 'john@example.com',
+        }
+        self.client.post(LIST_URL, payload, format='json')
+        self.assertTrue(UserProfile.objects.filter(email='john@example.com').exists())
+
+    def test_create_duplicate_email_returns_400(self):
+        # The database has a UNIQUE constraint on email — second request must fail
+        UserProfile.objects.create(
+            username='existing', full_name='Existing User', email='john@example.com'
+        )
+        payload = {'username': 'john_doe', 'full_name': 'John Doe', 'email': 'john@example.com'}
+        response = self.client.post(LIST_URL, payload, format='json')
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_create_duplicate_username_returns_400(self):
+        UserProfile.objects.create(
+            username='john_doe', full_name='Existing User', email='other@example.com'
+        )
+        payload = {'username': 'john_doe', 'full_name': 'John Doe', 'email': 'john@example.com'}
+        response = self.client.post(LIST_URL, payload, format='json')
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_create_missing_required_fields_returns_400(self):
+        # Sending an empty body must return 400 with field error details
+        response = self.client.post(LIST_URL, {}, format='json')
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        # DRF returns each missing required field as a key in the error response
+        self.assertIn('username', response.data)
+        self.assertIn('full_name', response.data)
+        self.assertIn('email', response.data)
